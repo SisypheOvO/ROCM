@@ -4,11 +4,13 @@
         "beatmaps",
         "beatmapset",
         "beatmapsets",
+        "FOLDERID",
         "indicatif",
         "novideo",
         "osudb",
         "osynic",
         "ROCM",
+        "Sayobot",
         "thiserror"
     ]
 }

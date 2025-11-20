@@ -1,0 +1,5 @@
+osu_path = "C:\\Users\\<your-username>\\AppData\\Local\\osu!"                    # osu! installation path (if on Windows)
+osu_api_token = "your_api_token_here"   # osu! API Token (v1)
+proxy = "http://127.0.0.1:7890"         # Optional: proxy address
+workers = 5                              # Optional: concurrent downloads
+delay_ms = 1000                          # Optional: download delay (ms)

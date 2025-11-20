@@ -1,22 +1,138 @@
+<!-- Markdownlint-disable MD028 MD033 -->
+
 # ROCM - Rust osu! Collection Manager
 
-## Show statistics
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+[![Rust](https://img.shields.io/badge/rust-1.70+-orange.svg)](https://www.rust-lang.org/)
 
+A concise and efficient tool for managing osu! collections, detecting and downloading missing beatmaps. Using Sayobot as download source with multi-threaded support.
+
+## ✨ Features
+
+- 🚀 Built on [osynic_osudb](https://github.com/osynicite/osynic_osudb) high-performance parser
+- 📊 Automatic analysis of osu!.db and collection.db
+- 🔍 Precise identification of missing beatmaps in collections
+- ⚡ Async concurrent downloads with rate limiting
+- 📈 Real-time progress display
+
+## 📦 Installation
+
+```bash
+git clone https://github.com/yourusername/osu-collection-manager
+cd osu-collection-manager
+cargo build --release
+```
+
+## ⚙️ Configuration
+
+Create `config.toml` in the project root or `<your-config-path>/ROCM/`:
+
+```toml
+osu_path = "C:/osu!"                    # osu! installation path
+osu_api_token = "your_api_token_here"   # osu! API Token (v1)
+proxy = "http://127.0.0.1:7890"         # Optional: proxy address
+workers = 5                              # Optional: concurrent downloads
+delay_ms = 1000                          # Optional: download delay (ms)
+```
+
+**Configuration File Path**:
+
+| Platform | Value | Example |
+|---|---|---|
+| Linux | `$XDG_CONFIG_HOME` or `$HOME`/.config | /home/alice/.config |
+| macOS | `$HOME`/Library/Application Support | /Users/Alice/Library/Application Support |
+| Windows | `{FOLDERID_RoamingAppData}` | C:\Users\Alice\AppData\Roaming |
+
+**How to Get API Token**: osu! website → Account Settings → OAuth → Legacy API → Create new application
+
+> [!IMPORTANT]
+> REMEMBER: DO NOT SHARE YOUR API TOKEN WITH ANYONE ELSE.
+
+> [!IMPORTANT]
+>
+> Valid osu! API Token required to fetch beatmap info from hashes
+>
+> Download source is Sayobot, fast access in China
+>
+> Set reasonable workers and delay to avoid rate limiting
+
+## 🚀 Usage
+
+### View Statistics
+
+```bash
 cargo run -- stats
+```
 
-## List missing beatmaps
+### List Missing Beatmaps
 
+```bash
 cargo run -- list
+```
 
-## Download missing beatmaps
+### Download Missing Beatmaps
 
+```bash
+# Download without video (recommended)
 cargo run -- download --type novideo
 
-## Custom concurrency and delay
+# Download full version
+cargo run -- download --type full
 
-cargo run -- -w 10 -d 500 download --type mini
+# Download mini version
+cargo run -- download --type mini
+
+# Custom workers and delay
+cargo run -- -w 10 -d 500 download --type novideo
+```
+
+## 📝 Example Output
+
+```plaintext
+osu! path: "C:\\osu!"
+Loading osu!.db...
+Local beatmaps: 15432
+Loading collection.db...
+Collection beatmaps: 2847
+Missing beatmaps: 156
+
+Fetching beatmapset IDs via API...
+Need to download 89 beatmapsets
+
+Download progress [████████████████████████████] 89/89
+Download complete
+```
+
+## 🛠️ Command Line Options
+
+```plaintext
+osu-collection-manager [OPTIONS] <COMMAND>
+
+Commands:
+  stats     Display statistics
+  list      List missing beatmaps
+  download  Download missing beatmaps
+
+Options:
+  -w, --workers <WORKERS>  Concurrent downloads [default: 5]
+  -d, --delay <DELAY>      Download delay in ms [default: 1000]
+  -h, --help               Show help information
+```
+
+## 🙏 Acknowledgments
+
+- [osynic_osudb](https://github.com/osynicite/osynic_osudb) - Excellent osu!/collection/scores db parser library
+- [Sayobot](https://osu.sayobot.cn/) - Beatmap download service provider
 
 TODO:
 
 - [ ] Add more detailed output for the List command.
 - [ ] Add command to remove missing beatmaps from collection.db.
+- [ ] Add option to backup collection.db before making changes.
+- [ ] Fix -h command.
+- [ ] Enrich find_osu_path function to cover more installation scenarios (e.g. different OS).
+- [ ] for download command:
+  - [ ] Add option to verify downloaded beatmaps.
+  - [ ] Add option to skip already downloaded beatmaps.
+  - [ ] Add option to configure download url (for mirrors).
+  - [ ] Add option to configure path to downloaded beatmaps to.

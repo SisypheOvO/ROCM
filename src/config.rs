@@ -25,7 +25,7 @@ impl Config {
         let config_paths = [
             PathBuf::from("config.toml"),
             dirs::config_dir()
-                .map(|d| d.join("osu-collection-manager/config.toml"))
+                .map(|d| d.join("ROCM/config.toml"))
                 .unwrap_or_default(),
         ];
 
