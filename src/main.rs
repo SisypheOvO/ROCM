@@ -3,10 +3,12 @@ mod cli;
 mod config;
 mod db;
 mod downloader;
+mod helpers;
 
 use anyhow::Result;
 use clap::Parser;
 use cli::{Cli, Commands};
+use helpers::truncate;
 use tracing_subscriber;
 
 #[tokio::main]
@@ -43,9 +45,7 @@ async fn main() -> Result<()> {
         }
 
         Commands::List => {
-            for hash in &missing {
-                println!("{}", hash);
-            }
+            list_missing(&config, &missing).await?;
         }
 
         Commands::Download { r#type } => {
@@ -69,6 +69,67 @@ fn show_stats(
         "Coverage: {:.2}%",
         (collection.len() - missing.len()) as f64 / collection.len() as f64 * 100.0
     );
+}
+
+async fn list_missing(
+    config: &config::Config,
+    missing: &std::collections::HashSet<String>,
+) -> Result<()> {
+    use futures::stream::{self, StreamExt};
+
+    let api_token = config
+        .osu_api_token
+        .as_ref()
+        .expect("osu_api_token must be configured");
+
+    println!("\nFetching beatmap details from API...");
+    let api_client = api::OsuApiClient::new(api_token.clone(), config.proxy.clone())?;
+
+    let missing_vec: Vec<_> = missing.iter().cloned().collect();
+    let total = missing_vec.len();
+
+    println!("\n{:<32} | {:<40} | {:<30} | {:<12}", "Hash", "Title", "Artist", "Beatmapset ID");
+    println!("{}", "=".repeat(120));
+
+    let mut found_count = 0;
+
+    // Process requests in parallel but output as they complete
+    let mut stream = stream::iter(missing_vec.iter())
+        .map(|hash| {
+            let api_client = &api_client;
+            let hash = hash.clone();
+            async move {
+                let detail = api_client.get_beatmap_detail(&hash).await.ok().flatten();
+                (hash, detail)
+            }
+        })
+        .buffer_unordered(10);
+
+    while let Some((hash, detail)) = stream.next().await {
+        if let Some(detail) = detail {
+            found_count += 1;
+            println!(
+                "{:<32} | {:<40} | {:<30} | {:<12}",
+                hash,
+                truncate(&detail.title, 40),
+                truncate(&detail.artist, 30),
+                detail.beatmapset_id
+            );
+        } else {
+            println!(
+                "{:<32} | {:<40} | {:<30} | {:<12}",
+                hash,
+                "(Not found in API)",
+                "-",
+                "-"
+            );
+        }
+    }
+
+    println!("\nTotal: {} beatmaps", total);
+    println!("Found in API: {} beatmaps", found_count);
+
+    Ok(())
 }
 
 async fn download_missing(

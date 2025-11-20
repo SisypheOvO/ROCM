@@ -119,6 +119,19 @@ Options:
   -h, --help               Show help information
 ```
 
+## Project Structure
+
+```plaintext
+  src/
+  ├── main.rs          # Entry point and main workflow
+  ├── api.rs           # API client
+  ├── cli.rs           # Command line argument definitions
+  ├── config.rs        # Configuration management
+  ├── db.rs            # Database operations
+  ├── downloader.rs    # Download functionality
+  └── helpers.rs       # Helper functions
+```
+
 ## 🙏 Acknowledgments
 
 - [osynic_osudb](https://github.com/osynicite/osynic_osudb) - Excellent osu!/collection/scores db parser library
@@ -126,7 +139,7 @@ Options:
 
 TODO:
 
-- [ ] Add more detailed output for the List command.
+- [x] Add more detailed output for the List command.
 - [ ] Add command to remove missing beatmaps from collection.db.
 - [ ] Add option to backup collection.db before making changes.
 - [ ] Fix -h command.
