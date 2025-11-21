@@ -57,7 +57,7 @@ delay_ms = 1000                          # Optional: download delay (ms)
 > [!IMPORTANT]
 > REMEMBER: DO NOT SHARE YOUR API TOKEN WITH ANYONE ELSE.
 
-> [!IMPORTANT]
+> [!NOTE]
 >
 > Valid osu! API Token required to fetch beatmap info from hashes
 >
@@ -82,17 +82,11 @@ cargo run -- list
 ### Download Missing Beatmaps
 
 ```bash
-# Download without video (recommended)
-cargo run -- download --type novideo
-
-# Download full version
-cargo run -- download --type full
-
-# Download mini version
-cargo run -- download --type mini
+# Download three types of beatmaps
+cargo run -- download --type <full|novideo|mini>
 
 # Custom workers and delay
-cargo run -- -w 10 -d 500 download --type novideo
+cargo run -- download --type novideo --workers 10 --delay 500
 ```
 
 ## 📝 Example Output
@@ -115,17 +109,22 @@ Download complete
 ## 🛠️ Command Line Options
 
 ```plaintext
-osu-collection-manager [OPTIONS] <COMMAND>
+osu-collection-manager <COMMAND>
 
 Commands:
   stats     Display statistics
   list      List missing beatmaps
   download  Download missing beatmaps
+  help      Print help information
 
-Options:
+Global Options:
+  -h, --help  Show help information
+
+Download Command Options:
+  -t, --type <TYPE>        Download type: full, novideo, mini [default: novideo]
   -w, --workers <WORKERS>  Concurrent downloads [default: 5]
   -d, --delay <DELAY>      Download delay in ms [default: 1000]
-  -h, --help               Show help information
+  -h, --help               Show help information for download command typically
 ```
 
 ## Project Structure
@@ -149,9 +148,9 @@ Options:
 TODO:
 
 - [x] Add more detailed output for the List command.
+- [x] Fix -h command - moved workers and delay options to download subcommand.
 - [ ] Add command to remove missing beatmaps from collection.db.
 - [ ] Add option to backup collection.db before making changes.
-- [ ] Fix -h command.
 - [ ] Enrich find_osu_path function to cover more installation scenarios (e.g. different OS).
 - [ ] for download command:
   - [ ] Add option to verify downloaded beatmaps.

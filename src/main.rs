@@ -48,8 +48,8 @@ async fn main() -> Result<()> {
             list_missing(&config, &missing).await?;
         }
 
-        Commands::Download { r#type } => {
-            download_missing(&config, &missing, &r#type, cli.workers, cli.delay).await?;
+        Commands::Download { r#type, workers, delay } => {
+            download_missing(&config, &missing, &r#type, workers, delay).await?;
         }
     }
 

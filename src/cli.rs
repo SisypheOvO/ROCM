@@ -6,14 +6,6 @@ use clap::{Parser, Subcommand};
 pub struct Cli {
     #[command(subcommand)]
     pub command: Commands,
-
-    /// Number of concurrent downloads
-    #[arg(short, long, default_value_t = 5)]
-    pub workers: usize,
-
-    /// Download delay (milliseconds)
-    #[arg(short, long, default_value_t = 1000)]
-    pub delay: u64,
 }
 
 #[derive(Subcommand)]
@@ -23,6 +15,14 @@ pub enum Commands {
         /// types: full, novideo, mini
         #[arg(short, long, default_value = "novideo")]
         r#type: String,
+
+        /// Number of concurrent downloads
+        #[arg(short, long, default_value_t = 5)]
+        workers: usize,
+
+        /// Download delay (milliseconds)
+        #[arg(short, long, default_value_t = 1000)]
+        delay: u64,
     },
 
     /// Show statistics about osu! collection databases
