@@ -5,7 +5,16 @@
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Rust](https://img.shields.io/badge/rust-1.70+-orange.svg)](https://www.rust-lang.org/)
 
-A concise and efficient tool for managing osu! collections, detecting and downloading missing beatmaps. Using Sayobot as download source with multi-threaded support.
+A concise and efficient tool for managing osu! collections, detecting and downloading missing beatmaps, delete missing beatmaps from collection.db (TODO). Using Sayobot as download source with multi-threaded support.
+
+collection.db originally stores beatmap hashes, and removes them when you remove beatmaps from one collection in osu! client, but does not remove them if you delete beatmaps directly. This leads to missing beatmaps in your collections.
+
+ROCM helps you
+
+- analyze your collection.db file.
+- identify and download these missing beatmaps efficiently.
+- delete missing beatmaps from collection.db (TODO).
+- Select part of collections to download/delete missing beatmaps (TODO).
 
 ## ✨ Features
 
