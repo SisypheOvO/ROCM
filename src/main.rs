@@ -154,7 +154,7 @@ async fn download_missing(
     println!("Need to download {} beatmapsets", set_ids.len());
 
     let downloader =
-        downloader::Downloader::new(config.songs_path(), config.proxy.clone(), workers, delay)?;
+        downloader::Downloader::new(config.download_path(), config.proxy.clone(), workers, delay)?;
 
     downloader.download_all(&set_ids, download_type).await?;
 

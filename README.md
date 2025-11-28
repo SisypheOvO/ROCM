@@ -42,6 +42,7 @@ osu_api_token = "your_api_token_here"   # osu! API Token (v1)
 proxy = "http://127.0.0.1:7890"         # Optional: proxy address
 workers = 5                              # Optional: concurrent downloads
 delay_ms = 1000                          # Optional: download delay (ms)
+download_dir = "D:/osu!/Songs"           # Optional: download directory (defaults to <osu_path>/Songs)
 ```
 
 **Configuration File Path**:
@@ -145,9 +146,10 @@ Download Command Options:
 - [osynic_osudb](https://github.com/osynicite/osynic_osudb) - Excellent osu!/collection/scores db parser library
 - [Sayobot](https://osu.sayobot.cn/) - Beatmap download service provider
 
-TODO:
+## TODO
 
 - [x] Add more detailed output for the List command.
+- [x] Add configuration option for path to downloaded beatmaps.
 - [x] Fix -h command - moved workers and delay options to download subcommand.
 - [ ] Add command to remove missing beatmaps from collection.db.
 - [ ] Add option to backup collection.db before making changes.
@@ -156,4 +158,3 @@ TODO:
   - [ ] Add option to verify downloaded beatmaps.
   - [ ] Add option to skip already downloaded beatmaps.
   - [ ] Add option to configure download url (for mirrors).
-  - [ ] Add option to configure path to downloaded beatmaps to.

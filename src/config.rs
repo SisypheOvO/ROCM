@@ -11,6 +11,7 @@ pub struct Config {
     pub workers: usize,
     #[serde(default = "default_delay_ms")]
     pub delay_ms: u64,
+    pub download_dir: Option<PathBuf>,
 }
 
 fn default_workers() -> usize {
@@ -49,6 +50,7 @@ impl Config {
             osu_api_token: None,
             workers: default_workers(),
             delay_ms: default_delay_ms(),
+            download_dir: None,
         })
     }
 
@@ -77,5 +79,11 @@ impl Config {
 
     pub fn songs_path(&self) -> PathBuf {
         self.osu_path.join("Songs")
+    }
+
+    pub fn download_path(&self) -> PathBuf {
+        self.download_dir
+            .clone()
+            .unwrap_or_else(|| self.songs_path())
     }
 }
