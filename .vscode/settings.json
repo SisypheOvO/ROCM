@@ -12,6 +12,7 @@
         "osynic",
         "ROCM",
         "Sayobot",
-        "thiserror"
+        "thiserror",
+        "urlencoding"
     ]
 }
