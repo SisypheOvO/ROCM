@@ -151,9 +151,9 @@ Download Command Options:
 - [x] Add more detailed output for the List command.
 - [x] Add configuration option for path to downloaded beatmaps.
 - [x] Fix -h command - moved workers and delay options to download subcommand.
+- [x] Enrich find_osu_path function to cover more installation scenarios (e.g. different OS).
 - [ ] Add command to remove missing beatmaps from collection.db.
 - [ ] Add option to backup collection.db before making changes.
-- [ ] Enrich find_osu_path function to cover more installation scenarios (e.g. different OS).
 - [ ] for download command:
   - [ ] Add option to verify downloaded beatmaps.
   - [ ] Add option to skip already downloaded beatmaps.

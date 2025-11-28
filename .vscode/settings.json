@@ -6,6 +6,8 @@
         "beatmapsets",
         "FOLDERID",
         "indicatif",
+        "LOCALAPPDATA",
+        "Lutris",
         "nocapture",
         "novideo",
         "osudb",
@@ -13,6 +15,7 @@
         "ROCM",
         "Sayobot",
         "thiserror",
-        "urlencoding"
+        "urlencoding",
+        "USERPROFILE"
     ]
 }

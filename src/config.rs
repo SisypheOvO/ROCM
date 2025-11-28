@@ -55,18 +55,78 @@ impl Config {
     }
 
     fn find_osu_path() -> Option<PathBuf> {
-        let candidates = vec![
-            std::env::var("LOCALAPPDATA")
-                .ok()
-                .map(|p| PathBuf::from(p).join("osu!")),
-            Some(PathBuf::from("C:/osu!")),
-            Some(PathBuf::from("D:/osu!")),
-        ];
+        let mut candidates = Vec::new();
+
+        // Windows paths
+        #[cfg(target_os = "windows")]
+        {
+            // %LOCALAPPDATA%\osu! (most common)
+            if let Ok(local_appdata) = std::env::var("LOCALAPPDATA") {
+                candidates.push(PathBuf::from(local_appdata).join("osu!"));
+            }
+
+            // %USERPROFILE%\osu!
+            if let Ok(userprofile) = std::env::var("USERPROFILE") {
+                candidates.push(PathBuf::from(userprofile).join("osu!"));
+            }
+
+            // Common drive letters
+            for drive in ['C', 'D', 'E', 'F', 'G'] {
+                candidates.push(PathBuf::from(format!("{}:/osu!", drive)));
+            }
+        }
+
+        // Linux paths (osu! via Wine/Lutris)
+        #[cfg(target_os = "linux")]
+        {
+            if let Ok(home) = std::env::var("HOME") {
+                let home = PathBuf::from(home);
+
+                // osu-wine installation
+                candidates.push(home.join(".local/share/osu!"));
+
+                // Wine prefix paths
+                candidates.push(
+                    home.join(".wine/drive_c/users")
+                        .join(std::env::var("USER").unwrap_or_default())
+                        .join("AppData/Local/osu!"),
+                );
+
+                // Lutris
+                candidates.push(home.join("Games/osu"));
+
+                // Other common paths
+                candidates.push(home.join(".osu"));
+            }
+
+            candidates.push(PathBuf::from("/opt/osu!"));
+        }
+
+        // macOS paths
+        #[cfg(target_os = "macos")]
+        {
+            if let Ok(home) = std::env::var("HOME") {
+                let home = PathBuf::from(home);
+
+                // Application Support
+                candidates.push(home.join("Library/Application Support/osu!"));
+
+                // Wine paths
+                candidates.push(
+                    home.join(".wine/drive_c/users")
+                        .join(std::env::var("USER").unwrap_or_default())
+                        .join("AppData/Local/osu!"),
+                );
+
+                candidates.push(home.join(".osu"));
+            }
+        }
+
+        let executable = "osu!.exe"; // Still check for .exe even on Linux/Mac (Wine)
 
         candidates
             .into_iter()
-            .flatten()
-            .find(|p| p.join("osu!.exe").exists())
+            .find(|p| p.join(executable).exists())
     }
 
     pub fn osu_db_path(&self) -> PathBuf {
