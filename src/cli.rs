@@ -33,4 +33,42 @@ pub enum Commands {
     /// List missing beatmaps
     #[command(alias = "l")]
     List,
+
+    /// Remove missing beatmap hashes from collection.db
+    #[command(alias = "r")]
+    Remove {
+        #[command(subcommand)]
+        action: RemoveAction,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum RemoveAction {
+    /// Remove by beatmapset ID(s)
+    ById {
+        /// Beatmapset IDs to remove (comma-separated or multiple arguments)
+        #[arg(required = true)]
+        ids: Vec<i64>,
+    },
+
+    /// Remove by number range from list output
+    Range {
+        /// Range specification (e.g., "1-5", "3,7,9", "1-5,10-15")
+        #[arg(required = true)]
+        range: String,
+    },
+
+    /// Remove all missing beatmap hashes
+    All {
+        /// Skip confirmation prompt
+        #[arg(short, long)]
+        yes: bool,
+    },
+
+    /// Remove hashes that are not found in API
+    NotFound {
+        /// Skip confirmation prompt
+        #[arg(short, long)]
+        yes: bool,
+    },
 }

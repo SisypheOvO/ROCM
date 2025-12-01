@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Rust](https://img.shields.io/badge/rust-1.70+-orange.svg)](https://www.rust-lang.org/)
 
-A concise and efficient tool for managing osu! collections, detecting and downloading missing beatmaps, delete missing beatmaps from collection.db (TODO). Using Sayobot as download source with multi-threaded support.
+A concise and efficient tool for managing osu! collections, detecting and downloading missing beatmaps, and removing missing beatmap hashes from collection.db. Using Sayobot as download source with multi-threaded support.
 
 collection.db originally stores beatmap hashes, and removes them when you remove beatmaps from one collection in osu! client, but does not remove them if you delete beatmaps directly. This leads to missing beatmaps in your collections.
 
@@ -13,7 +13,7 @@ ROCM helps you
 
 - analyze your collection.db file.
 - identify and download these missing beatmaps efficiently.
-- delete missing beatmaps from collection.db (TODO).
+- remove missing beatmap hashes from collection.db with flexible options.
 - Select part of collections to download/delete missing beatmaps (TODO).
 
 ## ✨ Features
@@ -23,6 +23,8 @@ ROCM helps you
 - 🔍 Precise identification of missing beatmaps in collections
 - ⚡ Async concurrent downloads with rate limiting
 - 📈 Real-time progress display
+- 🗑️ Flexible removal options: by ID, range, all missing, or API-not-found hashes
+- 💾 Automatic backup before modifying collection.db
 
 ## 📦 Installation
 
@@ -79,6 +81,7 @@ cargo run -- s
 ### List Missing Beatmaps
 
 ```bash
+# List all missing beatmaps with numbered output
 cargo run -- list
 # or use short form
 cargo run -- l
@@ -95,6 +98,32 @@ cargo run -- d --type <full|novideo|mini>
 
 # Custom workers and delay
 cargo run -- download --type novideo --workers 10 --delay 500
+```
+
+### Remove Missing Beatmap Hashes
+
+Remove missing beatmap hashes from collection.db (automatically creates backup):
+
+```bash
+# Remove by beatmapset ID(s)
+cargo run -- remove by-id 123456 789012
+# or use short form
+cargo run -- r by-id 123456
+
+# Remove by number range from 'list' output (indicated by 'No.')
+# First, run: cargo run -- list
+# Then remove by range (similar to youtube-dl -f)
+cargo run -- remove range "1-5"        # Remove mapsets 1 through 5
+cargo run -- r range "1,3,5"           # Remove mapsets 1, 3, and 5
+cargo run -- r range "1-5,10-15"       # Remove mapsets 1-5 and 10-15
+
+# Remove all missing beatmap hashes
+cargo run -- remove all
+cargo run -- r all --yes  # Skip confirmation
+
+# Remove hashes not found in API
+cargo run -- remove not-found
+cargo run -- r not-found --yes  # Skip confirmation
 ```
 
 ## 📝 Example Output
@@ -123,6 +152,7 @@ Commands:
   stats (s)     Display statistics
   list (l)      List missing beatmaps
   download (d)  Download missing beatmaps
+  remove (r)    Remove missing beatmap hashes from collection.db
   help          Print help information
 
 Global Options:
@@ -132,7 +162,12 @@ Download Command Options:
   -t, --type <TYPE>        Download type: full, novideo, mini [default: novideo]
   -w, --workers <WORKERS>  Concurrent downloads [default: 5]
   -d, --delay <DELAY>      Download delay in ms [default: 1000]
-  -h, --help               Show help information for download command typically
+
+Remove Command Subcommands:
+  by-id <IDS...>           Remove by beatmapset ID(s)
+  range <RANGE>            Remove by number range (e.g., "1-5", "1,3,5", "1-5,10-15")
+  all [--yes]              Remove all missing hashes (--yes to skip confirmation)
+  not-found [--yes]        Remove hashes not found in API (--yes to skip confirmation)
 ```
 
 ## Project Structure
@@ -155,8 +190,10 @@ Download Command Options:
 
 ## TODO
 
-- [ ] Add command to remove missing beatmaps from collection.db.
-- [ ] Add option to backup collection.db before making changes.
+- [x] Add command to remove missing beatmaps from collection.db.
+- [x] Add option to backup collection.db before making changes.
+- [ ] Add progress bar for remove commands.
+- [ ] Colorized terminal output.
 - [ ] for download command:
   - [ ] Add option to verify downloaded beatmaps.
   - [ ] Add option to skip already downloaded beatmaps.
