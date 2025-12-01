@@ -11,6 +11,7 @@ pub struct Cli {
 #[derive(Subcommand)]
 pub enum Commands {
     /// Download missing beatmaps from collection
+    #[command(alias = "d")]
     Download {
         /// types: full, novideo, mini
         #[arg(short, long, default_value = "novideo")]
@@ -26,8 +27,10 @@ pub enum Commands {
     },
 
     /// Show statistics about osu! collection databases
+    #[command(alias = "s")]
     Stats,
 
     /// List missing beatmaps
+    #[command(alias = "l")]
     List,
 }

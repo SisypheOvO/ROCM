@@ -72,12 +72,16 @@ download_dir = "D:/osu!/Songs"           # Optional: download directory (default
 
 ```bash
 cargo run -- stats
+# or use short form
+cargo run -- s
 ```
 
 ### List Missing Beatmaps
 
 ```bash
 cargo run -- list
+# or use short form
+cargo run -- l
 ```
 
 ### Download Missing Beatmaps
@@ -85,6 +89,9 @@ cargo run -- list
 ```bash
 # Download three types of beatmaps
 cargo run -- download --type <full|novideo|mini>
+
+# or use short form
+cargo run -- d --type <full|novideo|mini>
 
 # Custom workers and delay
 cargo run -- download --type novideo --workers 10 --delay 500
@@ -113,10 +120,10 @@ Download complete
 osu-collection-manager <COMMAND>
 
 Commands:
-  stats     Display statistics
-  list      List missing beatmaps
-  download  Download missing beatmaps
-  help      Print help information
+  stats (s)     Display statistics
+  list (l)      List missing beatmaps
+  download (d)  Download missing beatmaps
+  help          Print help information
 
 Global Options:
   -h, --help  Show help information
@@ -148,10 +155,6 @@ Download Command Options:
 
 ## TODO
 
-- [x] Add more detailed output for the List command.
-- [x] Add configuration option for path to downloaded beatmaps.
-- [x] Fix -h command - moved workers and delay options to download subcommand.
-- [x] Enrich find_osu_path function to cover more installation scenarios (e.g. different OS).
 - [ ] Add command to remove missing beatmaps from collection.db.
 - [ ] Add option to backup collection.db before making changes.
 - [ ] for download command:
