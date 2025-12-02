@@ -6,14 +6,14 @@ use tokio::time::sleep;
 
 pub struct Downloader {
     client: reqwest::Client,
-    songs_dir: std::path::PathBuf,
+    download_path: std::path::PathBuf,
     workers: usize,
     delay: Duration,
 }
 
 impl Downloader {
     pub fn new(
-        songs_dir: impl AsRef<Path>,
+        download_path: impl AsRef<Path>,
         proxy: Option<String>,
         workers: usize,
         delay_ms: u64,
@@ -26,19 +26,50 @@ impl Downloader {
 
         Ok(Self {
             client: builder.build()?,
-            songs_dir: songs_dir.as_ref().to_path_buf(),
+            download_path: download_path.as_ref().to_path_buf(),
             workers,
             delay: Duration::from_millis(delay_ms),
         })
     }
 
-    pub async fn download_all(&self, set_ids: &[i64], download_type: &str) -> Result<()> {
+    pub async fn download_all(&self, set_ids: &[i64], download_type: &str, skip_existing: bool) -> Result<()> {
         use futures::stream::{self, StreamExt};
 
-        std::fs::create_dir_all(&self.songs_dir)?;
+        std::fs::create_dir_all(&self.download_path)?;
+
+        // Filter out already downloaded beatmaps if skip_existing is enabled
+        let set_ids_to_download: Vec<i64> = if skip_existing {
+            println!("Checking download path: {:?}", self.download_path);
+            let mut filtered = Vec::new();
+            let mut skipped_count = 0;
+
+            for &set_id in set_ids {
+                if !beatmapset_exists(&self.download_path, set_id) {
+                    filtered.push(set_id);
+                } else {
+                    skipped_count += 1;
+                }
+            }
+
+            if skipped_count > 0 {
+                println!("Skipping {} already downloaded beatmapsets", skipped_count);
+            }
+            if !filtered.is_empty() {
+                println!("Will download {} beatmapsets", filtered.len());
+            }
+
+            filtered
+        } else {
+            set_ids.to_vec()
+        };
+
+        if set_ids_to_download.is_empty() {
+            println!("All beatmapsets are already downloaded!");
+            return Ok(());
+        }
 
         let multi = MultiProgress::new();
-        let main_pb = multi.add(ProgressBar::new(set_ids.len() as u64));
+        let main_pb = multi.add(ProgressBar::new(set_ids_to_download.len() as u64));
         main_pb.set_style(
             ProgressStyle::default_bar()
                 .template("{msg} [{bar:40}] {pos}/{len}")
@@ -46,10 +77,10 @@ impl Downloader {
         );
         main_pb.set_message("Download Progress");
 
-        stream::iter(set_ids)
-            .map(|&set_id| {
+        stream::iter(set_ids_to_download)
+            .map(|set_id| {
                 let client = self.client.clone();
-                let songs_dir = self.songs_dir.clone();
+                let download_path = self.download_path.clone();
                 let pb = main_pb.clone();
                 let delay = self.delay;
                 let download_type = download_type.to_string();
@@ -58,7 +89,7 @@ impl Downloader {
                     sleep(delay).await;
 
                     let result =
-                        download_beatmapset(&client, set_id, &songs_dir, &download_type).await;
+                        download_beatmapset(&client, set_id, &download_path, &download_type).await;
 
                     pb.inc(1);
 
@@ -81,7 +112,7 @@ impl Downloader {
 async fn download_beatmapset(
     client: &reqwest::Client,
     set_id: i64,
-    songs_dir: &Path,
+    download_path: &Path,
     download_type: &str,
 ) -> Result<()> {
     let url = format!(
@@ -96,7 +127,7 @@ async fn download_beatmapset(
     }
 
     let filename = extract_filename(&response, set_id);
-    let filepath = songs_dir.join(filename);
+    let filepath = download_path.join(filename);
 
     let bytes = response.bytes().await?;
     tokio::fs::write(filepath, bytes).await?;
@@ -141,4 +172,28 @@ fn extract_filename(response: &reqwest::Response, set_id: i64) -> String {
         .unwrap_or_else(|| format!("{}.osz", set_id));
 
     sanitize_filename(&filename)
+}
+
+/// Check if a beatmapset already exists in the download directory
+fn beatmapset_exists(download_path: &Path, set_id: i64) -> bool {
+    if !download_path.exists() {
+        return false;
+    }
+
+    let Ok(entries) = std::fs::read_dir(download_path) else {
+        return false;
+    };
+
+    let set_id_str = set_id.to_string();
+
+    for entry in entries.flatten() {
+        if let Some(filename) = entry.file_name().to_str() {
+            // Check if it's an .osz file and contains the set_id
+            if filename.ends_with(".osz") && filename.contains(&set_id_str) {
+                return true;
+            }
+        }
+    }
+
+    false
 }

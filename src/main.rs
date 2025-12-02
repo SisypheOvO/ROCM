@@ -52,8 +52,9 @@ async fn main() -> Result<()> {
             r#type,
             workers,
             delay,
+            skip_existing,
         } => {
-            download_missing(&config, &missing, &r#type, workers, delay).await?;
+            download_missing(&config, &missing, &r#type, workers, delay, skip_existing).await?;
         }
 
         Commands::Remove { action } => {
@@ -151,6 +152,7 @@ async fn download_missing(
     download_type: &str,
     workers: usize,
     delay: u64,
+    skip_existing: bool,
 ) -> Result<()> {
     let api_token = config
         .osu
@@ -175,7 +177,7 @@ async fn download_missing(
         delay,
     )?;
 
-    downloader.download_all(&set_ids, download_type).await?;
+    downloader.download_all(&set_ids, download_type, skip_existing).await?;
 
     Ok(())
 }

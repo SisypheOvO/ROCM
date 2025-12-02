@@ -24,6 +24,10 @@ pub enum Commands {
         /// Download delay (milliseconds)
         #[arg(short, long, default_value_t = 1000)]
         delay: u64,
+
+        /// Skip already downloaded beatmaps
+        #[arg(short = 's', long)]
+        skip_existing: bool,
     },
 
     /// Show statistics about osu! collection databases

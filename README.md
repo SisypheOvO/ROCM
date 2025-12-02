@@ -22,6 +22,8 @@ ROCM helps you
 - 📊 Automatic analysis of osu!.db and collection.db
 - 🔍 Precise identification of missing beatmaps in collections
 - ⚡ Async concurrent downloads with rate limiting
+- ⏭️ Smart skip for already downloaded beatmaps
+- 📂 Configurable download directory (defaults to osu! Songs folder)
 - 📈 Real-time progress display
 - 🗑️ Flexible removal options: by ID, range, all missing, or API-not-found hashes
 - 💾 Automatic backup before modifying collection.db
@@ -101,8 +103,15 @@ cargo run -- download --type <full|novideo|mini>
 # or use short form
 cargo run -- d --type <full|novideo|mini>
 
+# Skip already downloaded beatmaps
+cargo run -- download --skip-existing
+cargo run -- d -s  # short form
+
 # Custom workers and delay
 cargo run -- download --type novideo --workers 10 --delay 500
+
+# Combine options
+cargo run -- d -t novideo -w 10 -d 500 -s
 ```
 
 ### Remove Missing Beatmap Hashes
@@ -143,8 +152,11 @@ Missing beatmaps: 156
 
 Fetching beatmapset IDs via API...
 Need to download 89 beatmapsets
+Checking download path: "D:\\osu!\\Songs"
+Skipping 32 already downloaded beatmapsets
+Will download 57 beatmapsets
 
-Download progress [████████████████████████████] 89/89
+Download progress [████████████████████████████] 57/57
 Download complete
 ```
 
@@ -167,6 +179,7 @@ Download Command Options:
   -t, --type <TYPE>        Download type: full, novideo, mini [default: novideo]
   -w, --workers <WORKERS>  Concurrent downloads [default: 5]
   -d, --delay <DELAY>      Download delay in ms [default: 1000]
+  -s, --skip-existing      Skip already downloaded beatmaps
 
 Remove Command Subcommands:
   by-id <IDS...>           Remove by beatmapset ID(s)
@@ -192,10 +205,3 @@ Remove Command Subcommands:
 
 - [osynic_osudb](https://github.com/osynicite/osynic_osudb) - Excellent osu!/collection/scores db parser library
 - [Sayobot](https://osu.sayobot.cn/) - Beatmap download service provider
-
-## TODO
-
-- [ ] Colorized terminal output.
-- [ ] for download command:
-  - [ ] Add option to verify downloaded beatmaps.
-  - [ ] Add option to skip already downloaded beatmaps.
