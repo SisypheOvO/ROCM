@@ -18,7 +18,7 @@ async fn main() -> Result<()> {
     let cli = Cli::parse();
     let config = config::Config::load()?;
 
-    println!("osu! path: {:?}", config.osu_path);
+    println!("osu! path: {:?}", config.osu.path);
 
     // Load databases
     println!("Loading osu!.db...");
@@ -88,11 +88,12 @@ async fn list_missing(
     use std::collections::HashMap;
 
     let api_token = config
-        .osu_api_token
+        .osu
+        .api_token
         .as_ref()
         .expect("osu_api_token must be configured");
 
-    let api_client = api::OsuApiClient::new(api_token.clone(), config.proxy.clone())?;
+    let api_client = api::OsuApiClient::new(api_token.clone(), config.network.proxy.clone())?;
 
     // Convert to vec and sort for consistent ordering across runs
     let mut missing_vec: Vec<_> = missing.iter().cloned().collect();
@@ -178,12 +179,13 @@ async fn download_missing(
     delay: u64,
 ) -> Result<()> {
     let api_token = config
-        .osu_api_token
+        .osu
+        .api_token
         .as_ref()
         .expect("osu_api_token must be configured");
 
     println!("\nGetting beatmapset IDs via API...");
-    let api_client = api::OsuApiClient::new(api_token.clone(), config.proxy.clone())?;
+    let api_client = api::OsuApiClient::new(api_token.clone(), config.network.proxy.clone())?;
 
     let mut missing_vec: Vec<_> = missing.iter().cloned().collect();
     missing_vec.sort();
@@ -193,7 +195,7 @@ async fn download_missing(
     println!("Need to download {} beatmapsets", set_ids.len());
 
     let downloader =
-        downloader::Downloader::new(config.download_path(), config.proxy.clone(), workers, delay)?;
+        downloader::Downloader::new(config.download_path(), config.network.proxy.clone(), workers, delay)?;
 
     downloader.download_all(&set_ids, download_type).await?;
 
@@ -208,7 +210,8 @@ async fn remove_hashes(
     use futures::stream::{self, StreamExt};
 
     let api_token = config
-        .osu_api_token
+        .osu
+        .api_token
         .as_ref()
         .expect("osu_api_token must be configured");
 
@@ -216,7 +219,7 @@ async fn remove_hashes(
     let hashes_to_remove: std::collections::HashSet<String> = match action {
         RemoveAction::ById { ids } => {
             println!("\nFetching beatmap details from API to find hashes...");
-            let api_client = api::OsuApiClient::new(api_token.clone(), config.proxy.clone())?;
+            let api_client = api::OsuApiClient::new(api_token.clone(), config.network.proxy.clone())?;
 
             let mut missing_vec: Vec<_> = missing.iter().cloned().collect();
             missing_vec.sort();
@@ -256,7 +259,7 @@ async fn remove_hashes(
 
         RemoveAction::Range { range } => {
             println!("\nFetching beatmap details from API...");
-            let api_client = api::OsuApiClient::new(api_token.clone(), config.proxy.clone())?;
+            let api_client = api::OsuApiClient::new(api_token.clone(), config.network.proxy.clone())?;
 
             let mut missing_vec: Vec<_> = missing.iter().cloned().collect();
             missing_vec.sort();
@@ -341,7 +344,7 @@ async fn remove_hashes(
 
         RemoveAction::NotFound { yes } => {
             println!("\nFetching beatmap details from API to identify not-found hashes...");
-            let api_client = api::OsuApiClient::new(api_token.clone(), config.proxy.clone())?;
+            let api_client = api::OsuApiClient::new(api_token.clone(), config.network.proxy.clone())?;
 
             let mut missing_vec: Vec<_> = missing.iter().cloned().collect();
             missing_vec.sort();

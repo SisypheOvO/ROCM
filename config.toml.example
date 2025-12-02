@@ -1,6 +1,20 @@
-osu_path = "C:\\Users\\<your-username>\\AppData\\Local\\osu!"                    # osu! installation path (if on Windows)
-osu_api_token = "your_api_token_here"   # osu! API Token (v1)
-proxy = "http://127.0.0.1:7890"         # Optional: proxy address
-workers = 5                              # Optional: concurrent downloads
-delay_ms = 1000                          # Optional: download delay (ms)
-download_dir = "C:\\Users\\<your-username>\\Desktop\\DownloadCollectionSongs"           # Optional: download directory (defaults to <osu_path>/Songs)
+# ROCM Configuration File Example
+# Copy this file to config.toml and update with your settings
+
+[osu]
+path = "C:\\Users\\<your-username>\\AppData\\Local\\osu!"  # osu! installation path
+api_token = "your_api_token_here"                          # osu! API Token (v1) - Get from: https://osu.ppy.sh/home/account/edit#legacy-api
+
+[network]
+# Uncomment and configure if you need to use a proxy
+# proxy = "http://127.0.0.1:7890"                          # Optional: HTTP/HTTPS proxy address
+
+[download]
+workers = 5                                                 # Number of concurrent downloads (1-20 recommended)
+delay_ms = 1000                                             # Delay between downloads in milliseconds (avoid rate limiting)
+directory = "C:\\Users\\<your-username>\\Desktop\\DownloadCollectionSongs"  # Optional: custom download directory (defaults to <osu_path>/Songs)
+
+# Platform-specific path examples:
+# Windows: "C:\\Users\\<username>\\AppData\\Local\\osu!"
+# Linux:   "/home/<username>/.local/share/osu!"
+# macOS:   "/Users/<username>/Library/Application Support/osu!"

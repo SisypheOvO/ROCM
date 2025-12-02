@@ -39,12 +39,17 @@ cargo build --release
 Create `config.toml` in the project root or `<your-config-path>/ROCM/`:
 
 ```toml
-osu_path = "C:/osu!"                    # osu! installation path
-osu_api_token = "your_api_token_here"   # osu! API Token (v1)
-proxy = "http://127.0.0.1:7890"         # Optional: proxy address
+[osu]
+path = "C:/osu!"                         # osu! installation path
+api_token = "your_api_token_here"        # osu! API Token (v1)
+
+[network]
+# proxy = "http://127.0.0.1:7890"        # Optional: proxy address (commented out - enable if needed)
+
+[download]
 workers = 5                              # Optional: concurrent downloads
 delay_ms = 1000                          # Optional: download delay (ms)
-download_dir = "D:/osu!/Songs"           # Optional: download directory (defaults to <osu_path>/Songs)
+directory = "D:/osu!/Songs"              # Optional: download directory (defaults to <osu_path>/Songs)
 ```
 
 **Configuration File Path**:

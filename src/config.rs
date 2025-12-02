@@ -4,14 +4,41 @@ use std::path::PathBuf;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Config {
-    pub osu_path: PathBuf,
+    pub osu: OsuConfig,
+    #[serde(default)]
+    pub network: NetworkConfig,
+    #[serde(default)]
+    pub download: DownloadConfig,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct OsuConfig {
+    pub path: PathBuf,
+    pub api_token: Option<String>,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+pub struct NetworkConfig {
     pub proxy: Option<String>,
-    pub osu_api_token: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct DownloadConfig {
     #[serde(default = "default_workers")]
     pub workers: usize,
     #[serde(default = "default_delay_ms")]
     pub delay_ms: u64,
-    pub download_dir: Option<PathBuf>,
+    pub directory: Option<PathBuf>,
+}
+
+impl Default for DownloadConfig {
+    fn default() -> Self {
+        Self {
+            workers: default_workers(),
+            delay_ms: default_delay_ms(),
+            directory: None,
+        }
+    }
 }
 
 fn default_workers() -> usize {
@@ -45,12 +72,12 @@ impl Config {
         let osu_path = Self::find_osu_path().context("Failed to find osu! installation path")?;
 
         Ok(Self {
-            osu_path,
-            proxy: None,
-            osu_api_token: None,
-            workers: default_workers(),
-            delay_ms: default_delay_ms(),
-            download_dir: None,
+            osu: OsuConfig {
+                path: osu_path,
+                api_token: None,
+            },
+            network: NetworkConfig::default(),
+            download: DownloadConfig::default(),
         })
     }
 
@@ -130,19 +157,20 @@ impl Config {
     }
 
     pub fn osu_db_path(&self) -> PathBuf {
-        self.osu_path.join("osu!.db")
+        self.osu.path.join("osu!.db")
     }
 
     pub fn collection_db_path(&self) -> PathBuf {
-        self.osu_path.join("collection.db")
+        self.osu.path.join("collection.db")
     }
 
     pub fn songs_path(&self) -> PathBuf {
-        self.osu_path.join("Songs")
+        self.osu.path.join("Songs")
     }
 
     pub fn download_path(&self) -> PathBuf {
-        self.download_dir
+        self.download
+            .directory
             .clone()
             .unwrap_or_else(|| self.songs_path())
     }
