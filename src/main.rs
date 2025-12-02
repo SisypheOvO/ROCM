@@ -218,11 +218,23 @@ async fn remove_hashes(
     // Determine which hashes to remove based on the action
     let hashes_to_remove: std::collections::HashSet<String> = match action {
         RemoveAction::ById { ids } => {
-            println!("\nFetching beatmap details from API to find hashes...");
+            use indicatif::{ProgressBar, ProgressStyle};
+
             let api_client = api::OsuApiClient::new(api_token.clone(), config.network.proxy.clone())?;
 
             let mut missing_vec: Vec<_> = missing.iter().cloned().collect();
             missing_vec.sort();
+            let total = missing_vec.len();
+
+            // Create progress bar
+            let pb = ProgressBar::new(total as u64);
+            pb.set_style(
+                ProgressStyle::default_bar()
+                    .template("\n{msg} [{bar:40}] {pos}/{len}")
+                    .unwrap()
+            );
+            pb.set_message("Searching for beatmapset IDs in API");
+
             let mut hashes = std::collections::HashSet::new();
 
             let mut stream = stream::iter(missing_vec.iter())
@@ -242,7 +254,10 @@ async fn remove_hashes(
                         hashes.insert(hash);
                     }
                 }
+                pb.inc(1);
             }
+
+            pb.finish_with_message("Completed");
 
             if hashes.is_empty() {
                 println!("No hashes found for the specified beatmapset IDs");
@@ -258,14 +273,25 @@ async fn remove_hashes(
         }
 
         RemoveAction::Range { range } => {
-            println!("\nFetching beatmap details from API...");
+            use indicatif::{ProgressBar, ProgressStyle};
+            use std::collections::HashMap;
+
             let api_client = api::OsuApiClient::new(api_token.clone(), config.network.proxy.clone())?;
 
             let mut missing_vec: Vec<_> = missing.iter().cloned().collect();
             missing_vec.sort();
+            let total = missing_vec.len();
+
+            // Create progress bar
+            let pb = ProgressBar::new(total as u64);
+            pb.set_style(
+                ProgressStyle::default_bar()
+                    .template("\n{msg} [{bar:40}] {pos}/{len}")
+                    .unwrap()
+            );
+            pb.set_message("Fetching beatmap details from API");
 
             // Collect results concurrently but maintain order (same as list command)
-            use std::collections::HashMap;
             let mut results_map: HashMap<String, Option<api::BeatmapDetail>> = HashMap::new();
 
             let mut stream = stream::iter(missing_vec.iter())
@@ -281,7 +307,10 @@ async fn remove_hashes(
 
             while let Some((hash, detail)) = stream.next().await {
                 results_map.insert(hash, detail);
+                pb.inc(1);
             }
+
+            pb.finish_with_message("Completed");
 
             // Parse range string (e.g., "1-5", "3,7,9", "1-5,10-15")
             let indices = parse_range(&range)?;
@@ -343,11 +372,23 @@ async fn remove_hashes(
         }
 
         RemoveAction::NotFound { yes } => {
-            println!("\nFetching beatmap details from API to identify not-found hashes...");
+            use indicatif::{ProgressBar, ProgressStyle};
+
             let api_client = api::OsuApiClient::new(api_token.clone(), config.network.proxy.clone())?;
 
             let mut missing_vec: Vec<_> = missing.iter().cloned().collect();
             missing_vec.sort();
+            let total = missing_vec.len();
+
+            // Create progress bar
+            let pb = ProgressBar::new(total as u64);
+            pb.set_style(
+                ProgressStyle::default_bar()
+                    .template("\n{msg} [{bar:40}] {pos}/{len}")
+                    .unwrap()
+            );
+            pb.set_message("Identifying not-found hashes in API");
+
             let mut not_found_hashes = std::collections::HashSet::new();
 
             let mut stream = stream::iter(missing_vec.iter())
@@ -365,7 +406,10 @@ async fn remove_hashes(
                 if detail.is_none() {
                     not_found_hashes.insert(hash);
                 }
+                pb.inc(1);
             }
+
+            pb.finish_with_message("Completed");
 
             if not_found_hashes.is_empty() {
                 println!("No not-found hashes to remove");

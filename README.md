@@ -195,11 +195,7 @@ Remove Command Subcommands:
 
 ## TODO
 
-- [x] Add command to remove missing beatmaps from collection.db.
-- [x] Add option to backup collection.db before making changes.
-- [ ] Add progress bar for remove commands.
 - [ ] Colorized terminal output.
 - [ ] for download command:
   - [ ] Add option to verify downloaded beatmaps.
   - [ ] Add option to skip already downloaded beatmaps.
-  - [ ] Add option to configure download url (for mirrors).
