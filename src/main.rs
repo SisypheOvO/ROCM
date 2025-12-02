@@ -8,7 +8,7 @@ mod helpers;
 use anyhow::Result;
 use clap::Parser;
 use cli::{Cli, Commands, RemoveAction};
-use helpers::{parse_range, truncate};
+use helpers::{fetch_beatmap_details_with_progress, parse_range, truncate};
 use tracing_subscriber;
 
 #[tokio::main]
@@ -83,10 +83,6 @@ async fn list_missing(
     config: &config::Config,
     missing: &std::collections::HashSet<String>,
 ) -> Result<()> {
-    use futures::stream::{self, StreamExt};
-    use indicatif::{ProgressBar, ProgressStyle};
-    use std::collections::HashMap;
-
     let api_token = config
         .osu
         .api_token
@@ -100,35 +96,13 @@ async fn list_missing(
     missing_vec.sort();
     let total = missing_vec.len();
 
-    // Create a single progress bar for overall progress
-    let pb = ProgressBar::new(total as u64);
-    pb.set_style(
-        ProgressStyle::default_bar()
-            .template("\n{msg} [{bar:40}] {pos}/{len}")
-            .unwrap(),
-    );
-    pb.set_message("Fetching beatmap details from API");
-
-    // Collect results with progress indication
-    let mut results_map: HashMap<String, Option<api::BeatmapDetail>> = HashMap::new();
-
-    let mut stream = stream::iter(missing_vec.iter())
-        .map(|hash| {
-            let api_client = &api_client;
-            let hash = hash.clone();
-            async move {
-                let detail = api_client.get_beatmap_detail(&hash).await.ok().flatten();
-                (hash, detail)
-            }
-        })
-        .buffer_unordered(10);
-
-    while let Some((hash, detail)) = stream.next().await {
-        results_map.insert(hash, detail);
-        pb.inc(1);
-    }
-
-    pb.finish_with_message("Completed");
+    // Fetch beatmap details with progress bar
+    let results_map = fetch_beatmap_details_with_progress(
+        &api_client,
+        missing,
+        "Fetching beatmap details from API",
+    )
+    .await;
 
     // Now print the complete table in order
     println!(
@@ -194,8 +168,12 @@ async fn download_missing(
 
     println!("Need to download {} beatmapsets", set_ids.len());
 
-    let downloader =
-        downloader::Downloader::new(config.download_path(), config.network.proxy.clone(), workers, delay)?;
+    let downloader = downloader::Downloader::new(
+        config.download_path(),
+        config.network.proxy.clone(),
+        workers,
+        delay,
+    )?;
 
     downloader.download_all(&set_ids, download_type).await?;
 
@@ -207,8 +185,6 @@ async fn remove_hashes(
     missing: &std::collections::HashSet<String>,
     action: RemoveAction,
 ) -> Result<()> {
-    use futures::stream::{self, StreamExt};
-
     let api_token = config
         .osu
         .api_token
@@ -218,46 +194,23 @@ async fn remove_hashes(
     // Determine which hashes to remove based on the action
     let hashes_to_remove: std::collections::HashSet<String> = match action {
         RemoveAction::ById { ids } => {
-            use indicatif::{ProgressBar, ProgressStyle};
-
-            let api_client = api::OsuApiClient::new(api_token.clone(), config.network.proxy.clone())?;
-
-            let mut missing_vec: Vec<_> = missing.iter().cloned().collect();
-            missing_vec.sort();
-            let total = missing_vec.len();
-
-            // Create progress bar
-            let pb = ProgressBar::new(total as u64);
-            pb.set_style(
-                ProgressStyle::default_bar()
-                    .template("\n{msg} [{bar:40}] {pos}/{len}")
-                    .unwrap()
-            );
-            pb.set_message("Searching for beatmapset IDs in API");
+            let api_client =
+                api::OsuApiClient::new(api_token.clone(), config.network.proxy.clone())?;
+            let results_map = fetch_beatmap_details_with_progress(
+                &api_client,
+                missing,
+                "Searching for beatmapset IDs in API",
+            )
+            .await;
 
             let mut hashes = std::collections::HashSet::new();
-
-            let mut stream = stream::iter(missing_vec.iter())
-                .map(|hash| {
-                    let api_client = &api_client;
-                    let hash = hash.clone();
-                    async move {
-                        let detail = api_client.get_beatmap_detail(&hash).await.ok().flatten();
-                        (hash, detail)
-                    }
-                })
-                .buffer_unordered(10);
-
-            while let Some((hash, detail)) = stream.next().await {
+            for (hash, detail) in results_map {
                 if let Some(detail) = detail {
                     if ids.contains(&detail.beatmapset_id) {
                         hashes.insert(hash);
                     }
                 }
-                pb.inc(1);
             }
-
-            pb.finish_with_message("Completed");
 
             if hashes.is_empty() {
                 println!("No hashes found for the specified beatmapset IDs");
@@ -273,44 +226,17 @@ async fn remove_hashes(
         }
 
         RemoveAction::Range { range } => {
-            use indicatif::{ProgressBar, ProgressStyle};
-            use std::collections::HashMap;
-
-            let api_client = api::OsuApiClient::new(api_token.clone(), config.network.proxy.clone())?;
+            let api_client =
+                api::OsuApiClient::new(api_token.clone(), config.network.proxy.clone())?;
+            let results_map = fetch_beatmap_details_with_progress(
+                &api_client,
+                missing,
+                "Fetching beatmap details from API",
+            )
+            .await;
 
             let mut missing_vec: Vec<_> = missing.iter().cloned().collect();
             missing_vec.sort();
-            let total = missing_vec.len();
-
-            // Create progress bar
-            let pb = ProgressBar::new(total as u64);
-            pb.set_style(
-                ProgressStyle::default_bar()
-                    .template("\n{msg} [{bar:40}] {pos}/{len}")
-                    .unwrap()
-            );
-            pb.set_message("Fetching beatmap details from API");
-
-            // Collect results concurrently but maintain order (same as list command)
-            let mut results_map: HashMap<String, Option<api::BeatmapDetail>> = HashMap::new();
-
-            let mut stream = stream::iter(missing_vec.iter())
-                .map(|hash| {
-                    let api_client = &api_client;
-                    let hash = hash.clone();
-                    async move {
-                        let detail = api_client.get_beatmap_detail(&hash).await.ok().flatten();
-                        (hash, detail)
-                    }
-                })
-                .buffer_unordered(10);
-
-            while let Some((hash, detail)) = stream.next().await {
-                results_map.insert(hash, detail);
-                pb.inc(1);
-            }
-
-            pb.finish_with_message("Completed");
 
             // Parse range string (e.g., "1-5", "3,7,9", "1-5,10-15")
             let indices = parse_range(&range)?;
@@ -372,44 +298,21 @@ async fn remove_hashes(
         }
 
         RemoveAction::NotFound { yes } => {
-            use indicatif::{ProgressBar, ProgressStyle};
-
-            let api_client = api::OsuApiClient::new(api_token.clone(), config.network.proxy.clone())?;
-
-            let mut missing_vec: Vec<_> = missing.iter().cloned().collect();
-            missing_vec.sort();
-            let total = missing_vec.len();
-
-            // Create progress bar
-            let pb = ProgressBar::new(total as u64);
-            pb.set_style(
-                ProgressStyle::default_bar()
-                    .template("\n{msg} [{bar:40}] {pos}/{len}")
-                    .unwrap()
-            );
-            pb.set_message("Identifying not-found hashes in API");
+            let api_client =
+                api::OsuApiClient::new(api_token.clone(), config.network.proxy.clone())?;
+            let results_map = fetch_beatmap_details_with_progress(
+                &api_client,
+                missing,
+                "Identifying not-found hashes in API",
+            )
+            .await;
 
             let mut not_found_hashes = std::collections::HashSet::new();
-
-            let mut stream = stream::iter(missing_vec.iter())
-                .map(|hash| {
-                    let api_client = &api_client;
-                    let hash = hash.clone();
-                    async move {
-                        let detail = api_client.get_beatmap_detail(&hash).await.ok().flatten();
-                        (hash, detail)
-                    }
-                })
-                .buffer_unordered(10);
-
-            while let Some((hash, detail)) = stream.next().await {
+            for (hash, detail) in results_map {
                 if detail.is_none() {
                     not_found_hashes.insert(hash);
                 }
-                pb.inc(1);
             }
-
-            pb.finish_with_message("Completed");
 
             if not_found_hashes.is_empty() {
                 println!("No not-found hashes to remove");
