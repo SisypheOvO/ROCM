@@ -16,6 +16,7 @@
         "osudb",
         "osynic",
         "ROCM",
+        "rustls",
         "Sayobot",
         "thiserror",
         "urlencoding",
